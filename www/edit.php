@@ -137,7 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <label for="title">Title</label>
             <input type="text" id="title" name="title" maxlength="255" value="<?= htmlspecialchars($title ?? '') ?>" required>
 
-            <label for="body">Schematic / Content</label>
+            <label for="body">Content</label>
             <textarea id="body" name="body" rows="8" required><?= htmlspecialchars($body ?? '') ?></textarea>
 
             <div class="page-actions">
