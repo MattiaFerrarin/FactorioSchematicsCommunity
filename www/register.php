@@ -6,7 +6,7 @@ $username = '';
 $name = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username'] ?? '');
+    $username = mb_strtolower(trim($_POST['username'] ?? ''), 'UTF-8');
     $name = trim($_POST['name'] ?? '');
     $password = $_POST['password'] ?? '';
     $confirmPassword = $_POST['confirm_password'] ?? '';
@@ -85,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <form method="post" action="register.php" class="auth-form">
             <label for="username">Username</label>
-            <input type="text" id="username" name="username" value="<?= htmlspecialchars($username) ?>" required>
+            <input type="text" id="username" name="username" value="<?= htmlspecialchars($username) ?>" pattern="[a-z0-9_-]{3,30}" autocapitalize="none" spellcheck="false" required>
 
             <label for="name">Display Name</label>
             <input type="text" id="name" name="name" value="<?= htmlspecialchars($name) ?>" required>
@@ -103,5 +103,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Already have an account? <a href="login.php">Log in</a>
         </p>
     </main>
+
+    <script>
+        // IIFE (Immediately Invoked Function Expression). Isolates the code in a local scope to evitare problems if a later script is added
+        (function () {
+            const usernameInput = document.getElementById('username');
+            if (!usernameInput) return;
+
+            usernameInput.addEventListener('input', () => {
+                const start = usernameInput.selectionStart;
+                const end = usernameInput.selectionEnd;
+                const lowered = usernameInput.value.toLowerCase();
+
+                if (usernameInput.value !== lowered) {
+                    usernameInput.value = lowered;
+                    if (start !== null && end !== null) {
+                        usernameInput.setSelectionRange(start, end);
+                    }
+                }
+            });
+        })();
+    </script>
 </body>
 </html>
