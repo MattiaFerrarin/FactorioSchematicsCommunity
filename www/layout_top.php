@@ -42,6 +42,7 @@ $user = $user ?? currentUser();
     <ul class="sidebar-menu">
         <li><a href="/">Home</a></li>
         <li><a href="add.php">Create post</a></li>
+        <li><a href="/posts.php">All Posts</a></li>
         <li><a href="index.php">People (WIP)</a></li>
     </ul>
     <div class="sidebar-bottom">
