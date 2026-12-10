@@ -1,5 +1,5 @@
 <?php
-require_once 'auth.php';
+require_once PROJECT_ROOT . '/helpers/auth.php';
 $user = currentUser();
 
 if (!$user) {
@@ -169,11 +169,11 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Account Settings - Factorio Schematics Community</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/style/style.css">
 </head>
 
 <body>
-    <?php require_once 'layout_top.php'; ?>
+    <?php require_once PROJECT_ROOT . '/pages/modules/layout_top.php'; ?>
 
     <!-- Main Content -->
     <main class="main-content settings-page">
@@ -213,7 +213,7 @@ try {
                 </div>
             </div>
 
-            <form method="post" action="account_settings.php" class="auth-form settings-form">
+            <form method="post" action="<?= BASE_URL ?>/pages/account_settings.php" class="auth-form settings-form">
                 <input type="hidden" name="section" value="profile">
 
                 <label for="profile-description">Profile Description</label>
@@ -232,7 +232,7 @@ try {
                 Changing your username or password affects how you sign in. Enter your current password to confirm changes.
             </p>
 
-            <form method="post" action="account_settings.php" class="auth-form settings-form">
+            <form method="post" action="<?= BASE_URL ?>/pages/account_settings.php" class="auth-form settings-form">
                 <input type="hidden" name="section" value="sensitive">
 
                 <label for="name">Display Name</label>
@@ -257,6 +257,6 @@ try {
         </section>
     </main>
 
-    <?php require_once 'layout_bottom.php'; ?>
+    <?php require_once PROJECT_ROOT . '/pages/modules/layout_bottom.php'; ?>
 </body>
 </html>

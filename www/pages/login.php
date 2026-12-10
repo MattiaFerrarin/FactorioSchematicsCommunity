@@ -1,5 +1,5 @@
 <?php
-require_once 'auth.php';
+require_once PROJECT_ROOT . 'auth.php';
 
 $error = '';
 $username = '';
@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Log In - Factorio Schematics</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/style/style.css">
 </head>
 <body>
     <main class="main-content auth-container">
@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         <?php endif; ?>
 
-        <form method="post" action="login.php" class="auth-form">
+        <form method="post" action="<?= BASE_URL ?>/pages/login.php" class="auth-form">
             <label for="username">Username</label>
             <input type="text" id="username" name="username" value="<?= htmlspecialchars($username) ?>" required>
 
@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
 
         <p class="auth-switch">
-            Need an account? <a href="register.php">Register</a>
+            Need an account? <a href="<?= BASE_URL ?>/pages/register.php">Register</a>
         </p>
     </main>
 </body>

@@ -1,5 +1,5 @@
 <?php
-require_once 'auth.php';
+require_once PROJECT_ROOT . '/auth.php';
 
 $user = currentUser();
 $isEmbedded = !empty($embedFeed);
@@ -106,7 +106,7 @@ try {
     die("Database connection or query failed\n\n");
 }
 ?>
-<?php if (!$isEmbedded): ?>
+<?php if (!$isEmbedded): ?> <!-- If embedded doesn't create the page and other details which the main page has -->
 <!DOCTYPE html>
 <html lang="en">
 
@@ -114,11 +114,11 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($pageTitle) ?> - Factorio Schematics Community</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/style/style.css">
 </head>
 
 <body>
-    <?php require_once 'layout_top.php'; ?>
+    <?php require_once PROJECT_ROOT . '/layout_top.php'; ?>
 
     <main class="main-content">
         <h1><?= htmlspecialchars($pageTitle) ?></h1>
@@ -132,17 +132,17 @@ try {
         <?php endif; ?>
 
         <div class="page-actions">
-            <a href="add.php" class="action-btn add-btn">+ Create new Post</a>
+            <a href="<?= BASE_URL ?>/pages/add.php" class="action-btn add-btn">+ Create new Post</a>
             <?php if (!$isEmbedded): ?>
-                <a href="posts.php" class="action-btn">All Posts</a>
+                <a href="<?= BASE_URL ?>/pages/posts.php" class="action-btn">All Posts</a>
                 <?php if ($user): ?>
-                    <a href="posts.php?view=mine" class="action-btn">My Posts</a>
+                    <a href="<?= BASE_URL ?>/pages/posts.php?view=mine" class="action-btn">My Posts</a>
                 <?php endif; ?>
             <?php endif; ?>
         </div>
 
         <?php if (!$isEmbedded): ?>
-            <form method="get" action="posts.php" class="filter-bar">
+            <form method="get" action="<?= BASE_URL ?>/pages/posts.php" class="filter-bar">
                 <?php if ($view === 'mine'): ?>
                     <input type="hidden" name="view" value="mine">
                 <?php elseif ($author !== ''): ?>
@@ -163,7 +163,7 @@ try {
                 </select>
 
                 <button type="submit" class="action-btn">Apply</button>
-                <a href="<?= $view === 'mine' ? 'posts.php?view=mine' : 'posts.php' ?>" class="action-btn">Reset</a>
+                <a href="<?= $view === 'mine' ? '<?= BASE_URL ?>/pages/posts.php?view=mine' : '<?= BASE_URL ?>/pages/posts.php' ?>" class="action-btn">Reset</a>
             </form>
         <?php endif; ?>
 
@@ -189,7 +189,7 @@ try {
                             </div>
                             <div class="post-author-meta">
                                 <span class="post-author-name"><?= $authorName ?></span>
-                                <a class="post-author-handle" href="posts.php?author=<?= urlencode($post['Users_username']) ?>">
+                                <a class="post-author-handle" href="<?= BASE_URL ?>/pages/posts.php?author=<?= urlencode($post['Users_username']) ?>">
                                     @<?= $authorHandle ?>
                                 </a>
                             </div>
@@ -239,7 +239,7 @@ try {
 <?php if (!$isEmbedded): ?>
     </main>
 
-    <?php require_once 'layout_bottom.php'; ?>
+    <?php require_once PROJECT_ROOT . 'layout_bottom.php'; ?>
 </body>
 </html>
 <?php endif; ?>

@@ -1,5 +1,5 @@
 <?php
-require_once 'auth.php';
+require_once PROJECT_ROOT . '/helpers/auth.php';
 $user = $user ?? currentUser();
 ?>
 <header class="site-header">
@@ -9,7 +9,7 @@ $user = $user ?? currentUser();
             <span></span>
             <span></span>
         </button>
-        <a href="/" class="logo">Factorio Schematics</a>
+        <a href="<?= BASE_URL ?>/" class="logo">Factorio Schematics</a>
     </div>
 
     <div class="user-menu">
@@ -26,13 +26,13 @@ $user = $user ?? currentUser();
                     <span class="user-dropdown-name"><?= htmlspecialchars($user['name']) ?></span>
                     <span class="user-dropdown-handle">@<?= htmlspecialchars($user['username']) ?></span>
                 </div>
-                <a href="my_posts.php" class="user-dropdown-item">My Posts</a>
-                <a href="account_settings.php" class="user-dropdown-item">Account Settings</a>
+                <a href="<?= BASE_URL ?>/pages/my_posts.php" class="user-dropdown-item">My Posts</a>
+                <a href="<?= BASE_URL ?>/pages/account_settings.php" class="user-dropdown-item">Account Settings</a>
                 <div class="user-dropdown-divider"></div>
-                <a href="logout.php" class="user-dropdown-item">Log out</a>
+                <a href="<?= BASE_URL ?>/pages/logout.php" class="user-dropdown-item">Log out</a>
             </div>
         <?php else: ?>
-            <a href="login.php" class="login-btn">Log in</a>
+            <a href="<?= BASE_URL ?>/pages/login.php" class="login-btn">Log in</a>
         <?php endif; ?>
     </div>
 </header>
@@ -40,12 +40,12 @@ $user = $user ?? currentUser();
 <!-- Sidebar -->
 <nav id="sidebar" class="sidebar" aria-label="Sidebar navigation">
     <ul class="sidebar-menu">
-        <li><a href="/">Home</a></li>
-        <li><a href="add.php">Create post</a></li>
-        <li><a href="/posts.php">All Posts</a></li>
-        <li><a href="index.php">People (WIP)</a></li>
+        <li><a href="<?= BASE_URL ?>/">Home</a></li>
+        <li><a href="<?= BASE_URL ?>/pages/add.php">Create post</a></li>
+        <li><a href="<?= BASE_URL ?>/pages/posts.php">All Posts</a></li>
+        <li><a href="<?= BASE_URL ?>/index.php">People (WIP)</a></li>
     </ul>
     <div class="sidebar-bottom">
-        <a href="settings.php">Settings (WIP)</a>
+        <a href="<?= BASE_URL ?>/pages/settings.php">Settings (WIP)</a>
     </div>
 </nav>

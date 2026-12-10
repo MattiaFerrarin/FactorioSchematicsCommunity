@@ -1,5 +1,5 @@
 <?php
-require_once 'auth.php';
+require_once PROJECT_ROOT . 'auth.php';
 $user = currentUser();
 
 if (!$user) {
@@ -16,11 +16,11 @@ $error = '';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Posts - Factorio Schematics Community</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/style/style.css">
 </head>
 
 <body>
-    <?php require_once 'layout_top.php'; ?>
+    <?php require_once PROJECT_ROOT . '/layout_top.php'; ?>
 
     <main class="main-content">
         <h1>My Posts</h1>
@@ -31,11 +31,11 @@ $error = '';
         <?php
         $embedFeed = true;
         $forcedView = 'mine';
-        $deleteRedirect = 'my_posts.php';
-        require 'posts.php';
+        $deleteRedirect = BASE_URL . '/pages/my_posts.php';
+        require PROJECT_ROOT . 'posts.php';
         ?>
     </main>
 
-    <?php require_once 'layout_bottom.php'; ?>
+    <?php require_once PROJECT_ROOT . '/layout_bottom.php'; ?>
 </body>
 </html>

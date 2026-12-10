@@ -1,5 +1,5 @@
 <?php
-require_once 'auth.php';
+require_once PROJECT_ROOT . '/helpers/auth.php';
 $user = currentUser();
 
 if (!$user) {
@@ -53,11 +53,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Add Post - Factorio Schematics Community</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/style/style.css">
 </head>
 
 <body>
-    <?php require_once 'layout_top.php'; ?>
+    <?php require_once PROJECT_ROOT . '/pages/modules/layout_top.php'; ?>
 
     <!-- Main Content -->
     <main class="main-content">
@@ -74,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         <?php endif; ?>
 
-        <form method="post" action="add.php" class="auth-form post-form">
+        <form method="post" action="<?= BASE_URL ?>/pages/add.php" class="auth-form post-form">
             <label for="title">Title</label>
             <input type="text" id="title" name="title" maxlength="255" value="<?= htmlspecialchars($title) ?>" required>
 
@@ -83,11 +83,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <div class="page-actions">
                 <button type="submit" class="action-btn add-btn">Publish Post</button>
-                <a href="index.php" class="action-btn">Cancel</a>
+                <a href="<?= BASE_URL ?>/index.php" class="action-btn">Cancel</a>
             </div>
         </form>
     </main>
 
-    <?php require_once 'layout_bottom.php'; ?>
+    <?php require_once PROJECT_ROOT . '/layout_bottom.php'; ?>
 </body>
 </html>
