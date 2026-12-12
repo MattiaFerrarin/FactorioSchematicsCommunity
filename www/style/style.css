@@ -797,3 +797,21 @@ body {
     text-decoration: underline;
     color: var(--text);
 }
+
+.post-ratings {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.post-action-btn.vote-up-btn.is-active {
+    border-color: #2e7d32;
+    background-color: rgba(46, 125, 50, 0.18);
+    font-weight: 700;
+}
+
+.post-action-btn.vote-down-btn.is-active {
+    border-color: #c62828;
+    background-color: rgba(198, 40, 40, 0.18);
+    font-weight: 700;
+}

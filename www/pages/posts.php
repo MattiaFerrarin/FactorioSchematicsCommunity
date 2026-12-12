@@ -4,6 +4,7 @@ require_once PROJECT_ROOT . "/helpers/auth.php";
 require_once PROJECT_ROOT . "/classes/Post.php";
 
 $user = currentUser();
+$viewerUsername = $user["username"] ?? null;
 $isEmbedded = !empty($embedFeed);
 $view = isset($forcedView) ? $forcedView : ($_GET["view"] ?? "all");
 $author = trim($_GET["author"] ?? "");
@@ -24,34 +25,67 @@ $error = "";
 try {
     $pdo = getDB();
 
-    if ($_SERVER["REQUEST_METHOD"] === "POST" && ($_POST["action"] ?? "") === "delete") {
-        if (!$user) {
-            if (!headers_sent()) {
-                header("Location: " . BASE_URL . "/pages/login.php");
-                exit;
-            }
-            return;
-        }
+    if ($_SERVER["REQUEST_METHOD"] === "POST") {
+        $action = $_POST["action"] ?? "";
 
-        $postId = filter_input(INPUT_POST, "post_id", FILTER_VALIDATE_INT);
-
-        if ($postId) {
-            $postToDelete = Post::findById($pdo, $postId, $user["username"]);
-            if ($postToDelete && $postToDelete->delete($pdo)) {
+        if ($action === "rate") {
+            if (!$user) {
                 if (!headers_sent()) {
-                    header("Location: " . $redirectBase);
+                    header("Location: " . BASE_URL . "/pages/login.php");
                     exit;
                 }
-            } else {
-                $error = "Post not found or you do not have permission to delete it";
+                return;
             }
-        } else {
-            $error = "Invalid post ID";
+
+            $postId = filter_input(INPUT_POST, "post_id", FILTER_VALIDATE_INT);
+            $ratingRaw = filter_input(INPUT_POST, "rating", FILTER_VALIDATE_INT);
+            $ratingValue = ($ratingRaw === 1 || $ratingRaw === -1) ? $ratingRaw : null;
+
+            if ($postId && $ratingValue !== null) {
+                $targetPost = Post::findById($pdo, $postId, null, $user["username"]);
+                if ($targetPost && $targetPost->toggleRating($pdo, $user["username"], $ratingValue)) {
+                    if (!headers_sent()) {
+                        header("Location: " . $redirectBase);
+                        exit;
+                    }
+                } else {
+                    $error = "Unable to record rating";
+                }
+            } else {
+                $error = "Invalid post or rating value";
+            }
+        } elseif ($action === "delete") {
+            if (!$user) {
+                if (!headers_sent()) {
+                    header("Location: " . BASE_URL . "/pages/login.php");
+                    exit;
+                }
+                return;
+            }
+
+            $postId = filter_input(INPUT_POST, "post_id", FILTER_VALIDATE_INT);
+
+            if ($postId) {
+                $postToDelete = Post::findById($pdo, $postId, $user["username"], $user["username"]);
+                if ($postToDelete && $postToDelete->delete($pdo)) {
+                    if (!headers_sent()) {
+                        header("Location: " . $redirectBase);
+                        exit;
+                    }
+                } else {
+                    $error = "Post not found or you do not have permission to delete it";
+                }
+            } else {
+                $error = "Invalid post ID";
+            }
         }
     }
 
     $whereClauses = [];
-    $params = [];
+    $params = [
+        ":viewer_username"       => $viewerUsername,
+        ":viewer_username_match" => $viewerUsername,
+    ];
     $sectionTitle = "Community Posts";
     $pageTitle = "All Posts";
     $pageSubtitle = "Explore the posts and creations shared by the community";
@@ -84,17 +118,31 @@ try {
             Posts.body,
             Posts.creation_timestamp,
             Posts.Users_username,
-            Users.name AS author_name
+            Users.name AS author_name,
+            SUM(CASE WHEN PostRatings.rating = 1 THEN 1 ELSE 0 END) AS upvotes,
+            SUM(CASE WHEN PostRatings.rating = -1 THEN 1 ELSE 0 END) AS downvotes,
+            MAX(CASE WHEN :viewer_username IS NOT NULL AND PostRatings.Users_username = :viewer_username_match THEN PostRatings.rating ELSE NULL END) AS user_rating
         FROM Posts
         INNER JOIN Users
             ON Posts.Users_username = Users.username
+        LEFT JOIN PostRatings
+            ON PostRatings.Posts_post_id = Posts.post_id
     ";
 
     if (!empty($whereClauses)) {
         $sql .= " WHERE " . implode(" AND ", $whereClauses);
     }
 
-    $sql .= " ORDER BY Posts.creation_timestamp {$sort}";
+    $sql .= "
+        GROUP BY
+            Posts.post_id,
+            Posts.title,
+            Posts.body,
+            Posts.creation_timestamp,
+            Posts.Users_username,
+            Users.name
+        ORDER BY Posts.creation_timestamp {$sort}
+    ";
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
@@ -180,6 +228,8 @@ try {
                         $timestamp    = htmlspecialchars($post->creationTimestamp ?? "");
                         $initial      = htmlspecialchars($post->getInitial());
                         $isOwner      = $post->isOwnedBy($user);
+                        $hasUpvoted   = $post->userRating === 1;
+                        $hasDownvoted = $post->userRating === -1;
                     ?>
                     <article class="post-card" data-post-id="<?= $postId ?>">
                         <header class="post-card-header">
@@ -203,7 +253,46 @@ try {
                         </div>
 
                         <footer class="post-card-footer">
-                            <span class="post-meta-id">#<?= $postId ?></span>
+                            <div class="post-ratings">
+                                <span class="post-meta-id">#<?= $postId ?></span>
+
+                                <?php if ($user): ?>
+                                    <form method="post" action="<?= htmlspecialchars($redirectBase) ?>" class="inline-form">
+                                        <input type="hidden" name="action" value="rate">
+                                        <input type="hidden" name="post_id" value="<?= $postId ?>">
+                                        <input type="hidden" name="rating" value="1">
+                                        <button
+                                            type="submit"
+                                            class="post-action-btn vote-up-btn <?= $hasUpvoted ? 'is-active' : '' ?>"
+                                            aria-pressed="<?= $hasUpvoted ? 'true' : 'false' ?>"
+                                            title="Upvote"
+                                        >
+                                            ⬆ <?= $post->upvotes ?>
+                                        </button>
+                                    </form>
+
+                                    <form method="post" action="<?= htmlspecialchars($redirectBase) ?>" class="inline-form">
+                                        <input type="hidden" name="action" value="rate">
+                                        <input type="hidden" name="post_id" value="<?= $postId ?>">
+                                        <input type="hidden" name="rating" value="-1">
+                                        <button
+                                            type="submit"
+                                            class="post-action-btn vote-down-btn <?= $hasDownvoted ? 'is-active' : '' ?>"
+                                            aria-pressed="<?= $hasDownvoted ? 'true' : 'false' ?>"
+                                            title="Downvote"
+                                        >
+                                            ⬇ <?= $post->downvotes ?>
+                                        </button>
+                                    </form>
+                                <?php else: ?>
+                                    <a href="<?= BASE_URL ?>/pages/login.php" class="post-action-btn" title="Log in to vote">
+                                        ⬆ <?= $post->upvotes ?>
+                                    </a>
+                                    <a href="<?= BASE_URL ?>/pages/login.php" class="post-action-btn" title="Log in to vote">
+                                        ⬇ <?= $post->downvotes ?>
+                                    </a>
+                                <?php endif; ?>
+                            </div>
 
                             <div class="post-actions">
                                 <?php if ($isOwner): ?>
@@ -225,7 +314,7 @@ try {
             </div>
         <?php else: ?>
             <p class="empty-message">
-                <?= $view === "mine" ? "You haven't published any posts yet" : "No posts have been published yet" ?>
+                <?= $view === "mine" ? "You haven't published any posts yet." : "No posts have been published yet" ?>
             </p>
         <?php endif; ?>
 
