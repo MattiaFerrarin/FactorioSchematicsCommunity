@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . "/../config.php";
 require_once PROJECT_ROOT . "/helpers/auth.php";
+require_once PROJECT_ROOT . "/classes/Post.php";
+
 $user = currentUser();
 
 if (!$user) {
@@ -10,98 +12,59 @@ if (!$user) {
 
 $errors = [];
 $postId = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
+$title = "";
+$body = "";
 
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $postId = filter_input(INPUT_POST, "post_id", FILTER_VALIDATE_INT);
-    $title = trim($_POST["title"] ?? "");
-    $body = trim($_POST["body"] ?? "");
+try {
+    $pdo = getDB();
 
-    if (!$postId) {
-        $errors[] = "Invalid post ID.";
-    }
+    if ($_SERVER["REQUEST_METHOD"] === "POST") {
+        $postId = filter_input(INPUT_POST, "post_id", FILTER_VALIDATE_INT);
+        $title = trim($_POST["title"] ?? "");
+        $body = trim($_POST["body"] ?? "");
 
-    if ($title === "") {
-        $errors[] = "Title is required.";
-    } elseif (mb_strlen($title) > 255) {
-        $errors[] = "Title must be 255 characters or fewer.";
-    }
+        if (!$postId) {
+            $errors[] = "Invalid post ID";
+        }
+        if ($title === "") {
+            $errors[] = "Title is required";
+        } elseif (mb_strlen($title) > 255) {
+            $errors[] = "Title must be 255 characters or fewer";
+        }
+        if ($body === "") {
+            $errors[] = "Post content is required";
+        }
 
-    if ($body === "") {
-        $errors[] = "Post content is required.";
-    }
-
-    if (empty($errors)) {
-        try {
-            $pdo = getDB();
-            $stmt = $pdo->prepare("
-                UPDATE Posts
-                SET title = :title, body = :body
-                WHERE post_id = :post_id
-                  AND Users_username = :username
-            ");
-            $stmt->execute([
-                ":title" => $title,
-                ":body" => $body,
-                ":post_id" => $postId,
-                ":username" => $user["username"],
-            ]);
-
-            if ($stmt->rowCount() === 0) {
-                $checkStmt = $pdo->prepare("
-                    SELECT post_id
-                    FROM Posts
-                    WHERE post_id = :post_id
-                      AND Users_username = :username
-                ");
-                $checkStmt->execute([
-                    ":post_id" => $postId,
-                    ":username" => $user["username"],
-                ]);
-
-                if (!$checkStmt->fetch()) {
-                    $errors[] = "Post not found or you do not have permission to edit it.";
-                } else {
-                    header("Location: " . BASE_URL . "/pages/my_posts.php");
-                    exit;
-                }
+        if (empty($errors)) {
+            $post = Post::findById($pdo, $postId, $user["username"]);
+            if (!$post) {
+                $errors[] = "Post not found or you do not have permission to edit it";
             } else {
+                $post->title = $title;
+                $post->body  = $body;
+                $post->save($pdo);
+
                 header("Location: " . BASE_URL . "/pages/my_posts.php");
                 exit;
             }
-        } catch (PDOException $e) {
-            $errors[] = "Failed to update post. Please try again.";
         }
-    }
-} else {
-    if (!$postId) {
-        header("Location: " . BASE_URL . "/pages/my_posts.php");
-        exit;
-    }
+    } else {
+        if (!$postId) {
+            header("Location: " . BASE_URL . "/pages/my_posts.php");
+            exit;
+        }
 
-    try {
-        $pdo = getDB();
-        $stmt = $pdo->prepare("
-            SELECT post_id, title, body
-            FROM Posts
-            WHERE post_id = :post_id
-              AND Users_username = :username
-        ");
-        $stmt->execute([
-            ":post_id" => $postId,
-            ":username" => $user["username"],
-        ]);
-        $post = $stmt->fetch();
-
+        $post = Post::findById($pdo, $postId, $user["username"]);
         if (!$post) {
             header("Location: " . BASE_URL . "/pages/my_posts.php");
             exit;
         }
 
-        $title = $post["title"];
-        $body = $post["body"];
-    } catch (PDOException $e) {
-        die("Database connection or query failed.\n\n");
+        $title = $post->title;
+        $body  = $post->body;
     }
+} catch (PDOException $e) {
+    die("Database connection or query failed.\n\n");
 }
 ?>
 <!DOCTYPE html>

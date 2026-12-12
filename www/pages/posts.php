@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . "/../config.php";
 require_once PROJECT_ROOT . "/helpers/auth.php";
+require_once PROJECT_ROOT . "/classes/Post.php";
 
 $user = currentUser();
 $isEmbedded = !empty($embedFeed);
@@ -35,22 +36,17 @@ try {
         $postId = filter_input(INPUT_POST, "post_id", FILTER_VALIDATE_INT);
 
         if ($postId) {
-            $deleteStmt = $pdo->prepare("
-                DELETE FROM Posts
-                WHERE post_id = :post_id
-                  AND Users_username = :username
-            ");
-            $deleteStmt->execute([
-                ":post_id"  => $postId,
-                ":username" => $user["username"],
-            ]);
-
-            if (!headers_sent()) {
-                header("Location: " . $redirectBase);
-                exit;
+            $postToDelete = Post::findById($pdo, $postId, $user["username"]);
+            if ($postToDelete && $postToDelete->delete($pdo)) {
+                if (!headers_sent()) {
+                    header("Location: " . $redirectBase);
+                    exit;
+                }
+            } else {
+                $error = "Post not found or you do not have permission to delete it";
             }
         } else {
-            $error = "Invalid post ID.";
+            $error = "Invalid post ID";
         }
     }
 
@@ -58,20 +54,20 @@ try {
     $params = [];
     $sectionTitle = "Community Posts";
     $pageTitle = "All Posts";
-    $pageSubtitle = "Explore the posts and creations shared by the community.";
+    $pageSubtitle = "Explore the posts and creations shared by the community";
 
     if ($view === "mine") {
         $whereClauses[] = "Posts.Users_username = :current_user";
         $params[":current_user"] = $user["username"];
         $pageTitle = "My Posts";
         $sectionTitle = "Your Published Posts";
-        $pageSubtitle = "Viewing posts created by " . $user["name"] . " (@" . $user["username"] . ").";
+        $pageSubtitle = "Viewing posts created by " . $user["name"] . " (@" . $user["username"] . ")";
     } elseif ($author !== "") {
         $whereClauses[] = "Posts.Users_username = :author";
         $params[":author"] = $author;
         $pageTitle = "Posts by @" . $author;
         $sectionTitle = "Posts by @" . $author;
-        $pageSubtitle = "Showing posts authored by @" . $author . ".";
+        $pageSubtitle = "Showing posts authored by @" . $author;
     }
 
     if ($query !== "") {
@@ -102,12 +98,14 @@ try {
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
-    $posts = $stmt->fetchAll();
+    $rows = $stmt->fetchAll();
+
+    $posts = array_map(static fn(array $row): Post => new Post($row), $rows);
 } catch (PDOException $e) {
     die("Database connection or query failed\n\n");
 }
 ?>
-<?php if (!$isEmbedded): ?> <!-- If embedded doesn't create the page and other details which the main page has -->
+<?php if (!$isEmbedded): ?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -174,23 +172,23 @@ try {
             <div class="feed-list">
                 <?php foreach ($posts as $post): ?>
                     <?php
-                        $postId       = (int)$post["post_id"];
-                        $authorName   = htmlspecialchars($post["author_name"]);
-                        $authorHandle = htmlspecialchars($post["Users_username"]);
-                        $title        = htmlspecialchars($post["title"]);
-                        $body         = nl2br(htmlspecialchars($post["body"]));
-                        $timestamp    = htmlspecialchars($post["creation_timestamp"]);
-                        $initial      = strtoupper(mb_substr($post["author_name"], 0, 1));
-                        $isOwner      = $user && ($post["Users_username"] === $user["username"]);
+                        $postId       = $post->postId;
+                        $authorName   = htmlspecialchars($post->authorName ?? $post->authorUsername);
+                        $authorHandle = htmlspecialchars($post->authorUsername);
+                        $title        = htmlspecialchars($post->title);
+                        $body         = $post->getFormattedBody();
+                        $timestamp    = htmlspecialchars($post->creationTimestamp ?? "");
+                        $initial      = htmlspecialchars($post->getInitial());
+                        $isOwner      = $post->isOwnedBy($user);
                     ?>
                     <article class="post-card" data-post-id="<?= $postId ?>">
                         <header class="post-card-header">
                             <div class="post-author-avatar" aria-hidden="true">
-                                <?= htmlspecialchars($initial) ?>
+                                <?= $initial ?>
                             </div>
                             <div class="post-author-meta">
                                 <span class="post-author-name"><?= $authorName ?></span>
-                                <a class="post-author-handle" href="<?= BASE_URL ?>/pages/posts.php?author=<?= urlencode($post["Users_username"]) ?>">
+                                <a class="post-author-handle" href="<?= BASE_URL ?>/pages/posts.php?author=<?= urlencode($post->authorUsername) ?>">
                                     @<?= $authorHandle ?>
                                 </a>
                             </div>
@@ -208,12 +206,6 @@ try {
                             <span class="post-meta-id">#<?= $postId ?></span>
 
                             <div class="post-actions">
-                                <!-- For future implementation
-                                <a href="post.php?id= < ?= $postId ?> " class="post-action-btn">
-                                    Comments
-                                </a>
-                                -->
-
                                 <?php if ($isOwner): ?>
                                     <a href="<?= BASE_URL ?>/pages/edit.php?id=<?= $postId ?>" class="post-action-btn">
                                         Modify
@@ -233,7 +225,7 @@ try {
             </div>
         <?php else: ?>
             <p class="empty-message">
-                <?= $view === "mine" ? "You haven't published any posts yet." : "No posts have been published yet" ?>
+                <?= $view === "mine" ? "You haven't published any posts yet" : "No posts have been published yet" ?>
             </p>
         <?php endif; ?>
 
