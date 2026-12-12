@@ -25,6 +25,7 @@ CREATE TABLE Posts (
   Users_username VARCHAR(63) NOT NULL,
   PRIMARY KEY (post_id),
   FOREIGN KEY (Users_username) REFERENCES Users (username)
+    ON UPDATE CASCADE
 );
 
 -- Comments
@@ -35,8 +36,10 @@ CREATE TABLE Comments (
   Posts_post_id INT NOT NULL,
   Users_username VARCHAR(63) NOT NULL,
   PRIMARY KEY (comment_id),
-  FOREIGN KEY (Posts_post_id) REFERENCES Posts (post_id),
+  FOREIGN KEY (Posts_post_id) REFERENCES Posts (post_id)
+    ON UPDATE CASCADE,
   FOREIGN KEY (Users_username) REFERENCES Users (username)
+    ON UPDATE CASCADE
 );
 
 --  files
