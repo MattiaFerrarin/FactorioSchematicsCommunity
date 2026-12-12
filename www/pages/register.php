@@ -1,64 +1,65 @@
 <?php
-require_once 'auth.php';
+require_once __DIR__ . "/../config.php";
+require_once PROJECT_ROOT . "/helpers/auth.php";
 
 $errors = [];
-$username = '';
-$name = '';
+$username = "";
+$name = "";
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = mb_strtolower(trim($_POST['username'] ?? ''), 'UTF-8');
-    $name = trim($_POST['name'] ?? '');
-    $password = $_POST['password'] ?? '';
-    $confirmPassword = $_POST['confirm_password'] ?? '';
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $username = mb_strtolower(trim($_POST["username"] ?? ""), "UTF-8");
+    $name = trim($_POST["name"] ?? "");
+    $password = $_POST["password"] ?? "";
+    $confirmPassword = $_POST["confirm_password"] ?? "";
 
-    if ($username === '' || !preg_match('/^[a-zA-Z0-9_-]{3,30}$/', $username)) {
-        $errors[] = 'Username must be 3–30 characters (letters, numbers, _, -)';
+    if ($username === "" || !preg_match("/^[a-zA-Z0-9_-]{3,30}$/", $username)) {
+        $errors[] = "Username must be 3–30 characters (letters, numbers, _, -)";
     }
 
-    if ($name === '' || mb_strlen($name) > 63) {
-        $errors[] = 'Display name is required (max 63 characters)';
+    if ($name === "" || mb_strlen($name) > 63) {
+        $errors[] = "Display name is required (max 63 characters)";
     }
 
     if (strlen($password) < 8) {
-        $errors[] = 'Password must be at least 8 characters';
+        $errors[] = "Password must be at least 8 characters";
     }
 
     if ($password !== $confirmPassword) {
-        $errors[] = 'Passwords do not match';
+        $errors[] = "Passwords do not match";
     }
 
     if (empty($errors)) {
         try {
             $pdo = getDB();
 
-            $check = $pdo->prepare('SELECT username FROM Users WHERE username = :username');
-            $check->execute([':username' => $username]);
+            $check = $pdo->prepare("SELECT username FROM Users WHERE username = :username");
+            $check->execute([":username" => $username]);
 
             if ($check->fetch()) {
-                $errors[] = 'That username is already taken';
+                $errors[] = "That username is already taken";
             } else {
                 $hash = password_hash($password, PASSWORD_DEFAULT);
 
-                $insert = $pdo->prepare('
+                $insert = $pdo->prepare("
                     INSERT INTO Users (username, name, password, creation_date)
                     VALUES (:username, :name, :password, :creation_date)
-                ');
+                ");
                 $insert->execute([
-                    ':username' => $username,
-                    ':name' => $name,
-                    ':password' => $hash,
-                    ':creation_date' => gmdate('Y-m-d h:i:s', time()),
+                    ":username" => $username,
+                    ":name" => $name,
+                    ":password" => $hash,
+                    ":creation_date" => gmdate("Y-m-d h:i:s", time()),
                 ]);
 
                 session_regenerate_id(true);
-                $_SESSION['username'] = $username;
-                $_SESSION['name'] = $name;
+                $_SESSION["username"] = $username;
+                $_SESSION["name"] = $name;
 
-                header('Location: index.php');
+                header("Location: " . BASE_URL . "/index.php");
                 exit;
             }
         } catch (PDOException $e) {
-            $errors[] = 'Could not complete registration. Please try again';
+            $errors[] = "Could not complete registration. Please try again";
         }
     }
 }
@@ -69,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register - Factorio Schematics</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>/style/style.css">
 </head>
 <body>
     <main class="main-content auth-container">
@@ -83,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         <?php endif; ?>
 
-        <form method="post" action="register.php" class="auth-form">
+        <form method="post" action="<?= BASE_URL ?>/pages/register.php" class="auth-form">
             <label for="username">Username</label>
             <input type="text" id="username" name="username" value="<?= htmlspecialchars($username) ?>" pattern="[a-z0-9_-]{3,30}" autocapitalize="none" spellcheck="false" required>
 
@@ -100,17 +101,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
 
         <p class="auth-switch">
-            Already have an account? <a href="login.php">Log in</a>
+            Already have an account? <a href="<?= BASE_URL ?>/pages/login.php">Log in</a>
         </p>
     </main>
 
     <script>
         // IIFE (Immediately Invoked Function Expression). Isolates the code in a local scope to evitare problems if a later script is added
         (function () {
-            const usernameInput = document.getElementById('username');
+            const usernameInput = document.getElementById("username");
             if (!usernameInput) return;
 
-            usernameInput.addEventListener('input', () => {
+            usernameInput.addEventListener("input", () => {
                 const start = usernameInput.selectionStart;
                 const end = usernameInput.selectionEnd;
                 const lowered = usernameInput.value.toLowerCase();

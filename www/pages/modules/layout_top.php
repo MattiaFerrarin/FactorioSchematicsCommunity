@@ -1,5 +1,6 @@
 <?php
-require_once PROJECT_ROOT . '/helpers/auth.php';
+require_once __DIR__ . "/../../config.php";
+require_once PROJECT_ROOT . "/helpers/auth.php";
 $user = $user ?? currentUser();
 ?>
 <header class="site-header">
@@ -23,8 +24,8 @@ $user = $user ?? currentUser();
 
             <div id="user-dropdown" class="user-dropdown">
                 <div class="user-dropdown-header">
-                    <span class="user-dropdown-name"><?= htmlspecialchars($user['name']) ?></span>
-                    <span class="user-dropdown-handle">@<?= htmlspecialchars($user['username']) ?></span>
+                    <span class="user-dropdown-name"><?= htmlspecialchars($user["name"]) ?></span>
+                    <span class="user-dropdown-handle">@<?= htmlspecialchars($user["username"]) ?></span>
                 </div>
                 <a href="<?= BASE_URL ?>/pages/my_posts.php" class="user-dropdown-item">My Posts</a>
                 <a href="<?= BASE_URL ?>/pages/account_settings.php" class="user-dropdown-item">Account Settings</a>

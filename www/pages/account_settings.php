@@ -1,83 +1,84 @@
 <?php
-require_once PROJECT_ROOT . '/helpers/auth.php';
+require_once __DIR__ . "/../config.php";
+require_once PROJECT_ROOT . "/helpers/auth.php";
 $user = currentUser();
 
 if (!$user) {
-    header('Location: login.php');
+    header("Location: " . BASE_URL . "/pages/login.php");
     exit;
 }
 
 $errors = [];
-$success = '';
+$success = "";
 
 try {
     $pdo = getDB();
 
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $section = $_POST['section'] ?? '';
+    if ($_SERVER["REQUEST_METHOD"] === "POST") {
+        $section = $_POST["section"] ?? "";
 
-        if ($section === 'profile') {
-            $newDescription = trim($_POST['profile_description'] ?? '');
+        if ($section === "profile") {
+            $newDescription = trim($_POST["profile_description"] ?? "");
 
-            $stmt = $pdo->prepare('
+            $stmt = $pdo->prepare("
                 UPDATE Users
                 SET profile_description = :profile_description
                 WHERE username = :username
-            ');
+            ");
             $stmt->execute([
-                ':profile_description' => $newDescription !== '' ? $newDescription : null,
-                ':username' => $user['username'],
+                ":profile_description" => $newDescription !== "" ? $newDescription : null,
+                ":username" => $user["username"],
             ]);
 
-            $success = 'Profile description updated.';
-        } elseif ($section === 'sensitive') {
-            $newName = trim($_POST['name'] ?? '');
-            $newUsername = trim($_POST['username'] ?? '');
-            $currentPassword = $_POST['current_password'] ?? '';
-            $newPassword = $_POST['new_password'] ?? '';
-            $confirmPassword = $_POST['confirm_password'] ?? '';
+            $success = "Profile description updated.";
+        } elseif ($section === "sensitive") {
+            $newName = trim($_POST["name"] ?? "");
+            $newUsername = trim($_POST["username"] ?? "");
+            $currentPassword = $_POST["current_password"] ?? "";
+            $newPassword = $_POST["new_password"] ?? "";
+            $confirmPassword = $_POST["confirm_password"] ?? "";
 
-            if ($newName === '' || mb_strlen($newName) > 63) {
-                $errors[] = 'Display name is required (max 63 characters).';
+            if ($newName === "" || mb_strlen($newName) > 63) {
+                $errors[] = "Display name is required (max 63 characters).";
             }
 
-            if ($newUsername === '' || !preg_match('/^[a-zA-Z0-9_-]{3,63}$/', $newUsername)) {
-                $errors[] = 'Username must be 3–63 characters (letters, numbers, _, -).';
+            if ($newUsername === "" || !preg_match("/^[a-zA-Z0-9_-]{3,63}$/", $newUsername)) {
+                $errors[] = "Username must be 3-63 characters (letters, numbers, _, -).";
             }
 
-            if ($currentPassword === '') {
-                $errors[] = 'Current password is required to save sensitive account changes.';
+            if ($currentPassword === "") {
+                $errors[] = "Current password is required to save sensitive account changes.";
             }
 
-            $changingPassword = ($newPassword !== '' || $confirmPassword !== '');
+            $changingPassword = ($newPassword !== "" || $confirmPassword !== "");
             if ($changingPassword) {
                 if (strlen($newPassword) < 8) {
-                    $errors[] = 'New password must be at least 8 characters.';
+                    $errors[] = "New password must be at least 8 characters.";
                 }
                 if ($newPassword !== $confirmPassword) {
-                    $errors[] = 'New passwords do not match.';
+                    $errors[] = "New passwords do not match.";
                 }
             }
 
             if (empty($errors)) {
-                $fetchUser = $pdo->prepare('
+                $fetchUser = $pdo->prepare("
                     SELECT username, password
                     FROM Users
                     WHERE username = :username
-                ');
-                $fetchUser->execute([':username' => $user['username']]);
+                ");
+                $fetchUser->execute([":username" => $user["username"]]);
                 $dbUser = $fetchUser->fetch();
 
-                if (!$dbUser || !password_verify($currentPassword, $dbUser['password'])) {
-                    $errors[] = 'Current password is incorrect.';
+                if (!$dbUser || !password_verify($currentPassword, $dbUser["password"])) {
+                    $errors[] = "Current password is incorrect.";
                 }
             }
 
-            if (empty($errors) && $newUsername !== $user['username']) {
-                $takenStmt = $pdo->prepare('SELECT username FROM Users WHERE username = :new_username');
-                $takenStmt->execute([':new_username' => $newUsername]);
+            if (empty($errors) && $newUsername !== $user["username"]) {
+                $takenStmt = $pdo->prepare("SELECT username FROM Users WHERE username = :new_username");
+                $takenStmt->execute([":new_username" => $newUsername]);
                 if ($takenStmt->fetch()) {
-                    $errors[] = 'That username is already taken.';
+                    $errors[] = "That username is already taken.";
                 }
             }
 
@@ -87,77 +88,65 @@ try {
                 try {
                     if ($changingPassword) {
                         $hash = password_hash($newPassword, PASSWORD_DEFAULT);
-                        $updateStmt = $pdo->prepare('
+                        $updateStmt = $pdo->prepare("
                             UPDATE Users
                             SET name = :name,
                                 username = :new_username,
                                 password = :password
                             WHERE username = :current_username
-                        ');
+                        ");
                         $updateStmt->execute([
-                            ':name' => $newName,
-                            ':new_username' => $newUsername,
-                            ':password' => $hash,
-                            ':current_username' => $user['username'],
+                            ":name" => $newName,
+                            ":new_username" => $newUsername,
+                            ":password" => $hash,
+                            ":current_username" => $user["username"],
                         ]);
                     } else {
-                        $updateStmt = $pdo->prepare('
+                        $updateStmt = $pdo->prepare("
                             UPDATE Users
                             SET name = :name,
                                 username = :new_username
                             WHERE username = :current_username
-                        ');
+                        ");
                         $updateStmt->execute([
-                            ':name' => $newName,
-                            ':new_username' => $newUsername,
-                            ':current_username' => $user['username'],
-                        ]);
-                    }
-
-                    if ($newUsername !== $user['username']) {
-                        $postsStmt = $pdo->prepare('
-                            UPDATE Posts
-                            SET Users_username = :new_username
-                            WHERE Users_username = :current_username
-                        ');
-                        $postsStmt->execute([
-                            ':new_username' => $newUsername,
-                            ':current_username' => $user['username'],
+                            ":name" => $newName,
+                            ":new_username" => $newUsername,
+                            ":current_username" => $user["username"],
                         ]);
                     }
 
                     $pdo->commit();
 
-                    $_SESSION['username'] = $newUsername;
-                    $_SESSION['name'] = $newName;
-                    $success = 'Account settings updated.';
+                    $_SESSION["username"] = $newUsername;
+                    $_SESSION["name"] = $newName;
+                    $success = "Account settings updated.";
                 } catch (PDOException $txError) {
                     $pdo->rollBack();
-                    $errors[] = 'Could not update account settings.';
+                    $errors[] = "Could not update account settings.";
                 }
             }
         }
     }
 
-    $stmt = $pdo->prepare('
+    $stmt = $pdo->prepare("
         SELECT username, name, profile_description, profile_picture
         FROM Users
         WHERE username = :username
-    ');
-    $stmt->execute([':username' => $_SESSION['username']]);
+    ");
+    $stmt->execute([":username" => $_SESSION["username"]]);
     $profile = $stmt->fetch();
 
     if (!$profile) {
-        header('Location: logout.php');
+        header("Location: " . BASE_URL . "/pages/logout.php");
         exit;
     }
 
     $user = currentUser();
-    $displayName = $_POST['name'] ?? $profile['name'];
-    $displayUsername = $_POST['username'] ?? $profile['username'];
-    $displayDescription = (($_POST['section'] ?? '') === 'profile')
-        ? ($_POST['profile_description'] ?? '')
-        : ($profile['profile_description'] ?? '');
+    $displayName = $_POST["name"] ?? $profile["name"];
+    $displayUsername = $_POST["username"] ?? $profile["username"];
+    $displayDescription = (($_POST["section"] ?? "") === "profile")
+        ? ($_POST["profile_description"] ?? "")
+        : ($profile["profile_description"] ?? "");
 } catch (PDOException $e) {
     die("Database connection or query failed.\n\n");
 }
@@ -173,7 +162,7 @@ try {
 </head>
 
 <body>
-    <?php require_once PROJECT_ROOT . '/pages/modules/layout_top.php'; ?>
+    <?php require_once PROJECT_ROOT . "/pages/modules/layout_top.php"; ?>
 
     <!-- Main Content -->
     <main class="main-content settings-page">
@@ -190,7 +179,7 @@ try {
             </div>
         <?php endif; ?>
 
-        <?php if ($success !== ''): ?>
+        <?php if ($success !== ""): ?>
             <div class="settings-success">
                 <p><?= htmlspecialchars($success) ?></p>
             </div>
@@ -208,8 +197,8 @@ try {
                     </svg>
                 </div>
                 <div class="profile-identity">
-                    <div class="profile-name-lg"><?= htmlspecialchars($profile['name']) ?></div>
-                    <div class="profile-handle-lg">@<?= htmlspecialchars($profile['username']) ?></div>
+                    <div class="profile-name-lg"><?= htmlspecialchars($profile["name"]) ?></div>
+                    <div class="profile-handle-lg">@<?= htmlspecialchars($profile["username"]) ?></div>
                 </div>
             </div>
 
@@ -257,6 +246,6 @@ try {
         </section>
     </main>
 
-    <?php require_once PROJECT_ROOT . '/pages/modules/layout_bottom.php'; ?>
+    <?php require_once PROJECT_ROOT . "/pages/modules/layout_bottom.php"; ?>
 </body>
 </html>

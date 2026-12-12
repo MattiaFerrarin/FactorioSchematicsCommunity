@@ -1,47 +1,48 @@
 <?php
-require_once PROJECT_ROOT . '/helpers/auth.php';
+require_once __DIR__ . "/../config.php";
+require_once PROJECT_ROOT . "/helpers/auth.php";
 $user = currentUser();
 
 if (!$user) {
-    header('Location: login.php');
+    header("Location: " . BASE_URL . "/pages/login.php");
     exit;
 }
 
 $errors = [];
-$title = '';
-$body = '';
+$title = "";
+$body = "";
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $title = trim($_POST['title'] ?? '');
-    $body = trim($_POST['body'] ?? '');
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $title = trim($_POST["title"] ?? "");
+    $body = trim($_POST["body"] ?? "");
 
-    if ($title === '') {
-        $errors[] = 'Title is required.';
+    if ($title === "") {
+        $errors[] = "Title is required.";
     } elseif (mb_strlen($title) > 255) {
-        $errors[] = 'Title must be 255 characters or fewer.';
+        $errors[] = "Title must be 255 characters or fewer.";
     }
 
-    if ($body === '') {
-        $errors[] = 'Post content is required.';
+    if ($body === "") {
+        $errors[] = "Post content is required.";
     }
 
     if (empty($errors)) {
         try {
             $pdo = getDB();
-            $stmt = $pdo->prepare('
+            $stmt = $pdo->prepare("
                 INSERT INTO Posts (creation_timestamp, title, body, Users_username)
                 VALUES (NOW(), :title, :body, :username)
-            ');
+            ");
             $stmt->execute([
-                ':title' => $title,
-                ':body' => $body,
-                ':username' => $user['username'],
+                ":title" => $title,
+                ":body" => $body,
+                ":username" => $user["username"],
             ]);
 
-            header('Location: index.php');
+            header("Location: " . BASE_URL . "/index.php");
             exit;
         } catch (PDOException $e) {
-            $errors[] = 'Failed to publish post. Please try again.';
+            $errors[] = "Failed to publish post. Please try again.";
         }
     }
 }
@@ -57,13 +58,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 
 <body>
-    <?php require_once PROJECT_ROOT . '/pages/modules/layout_top.php'; ?>
+    <?php require_once PROJECT_ROOT . "/pages/modules/layout_top.php"; ?>
 
     <!-- Main Content -->
     <main class="main-content">
         <h1>Create Post</h1>
         <p>
-            Posting as <strong><?= htmlspecialchars($user['name']) ?></strong> (@<?= htmlspecialchars($user['username']) ?>).
+            Posting as <strong><?= htmlspecialchars($user["name"]) ?></strong> (@<?= htmlspecialchars($user["username"]) ?>).
         </p>
 
         <?php if (!empty($errors)): ?>
@@ -88,6 +89,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
     </main>
 
-    <?php require_once PROJECT_ROOT . '/layout_bottom.php'; ?>
+    <?php require_once PROJECT_ROOT . "/pages/modules/layout_bottom.php"; ?>
 </body>
 </html>

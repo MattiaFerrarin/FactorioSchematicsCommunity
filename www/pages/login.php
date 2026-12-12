@@ -1,38 +1,39 @@
 <?php
-require_once PROJECT_ROOT . 'auth.php';
+require_once __DIR__ . "/../config.php";
+require_once PROJECT_ROOT . "/helpers/auth.php";
 
-$error = '';
-$username = '';
+$error = "";
+$username = "";
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = trim($_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $username = trim($_POST["username"] ?? "");
+    $password = $_POST["password"] ?? "";
 
-    if ($username === '' || $password === '') {
-        $error = 'Please enter both username and password';
+    if ($username === "" || $password === "") {
+        $error = "Please enter both username and password";
     } else {
         try {
             $pdo = getDB();
-            $stmt = $pdo->prepare('
+            $stmt = $pdo->prepare("
                 SELECT username, name, password
                 FROM Users
                 WHERE username = :username
-            ');
-            $stmt->execute([':username' => $username]);
+            ");
+            $stmt->execute([":username" => $username]);
             $user = $stmt->fetch();
 
-            if ($user && password_verify($password, $user['password'])) {
+            if ($user && password_verify($password, $user["password"])) {
                 session_regenerate_id(true);
-                $_SESSION['username'] = $user['username'];
-                $_SESSION['name'] = $user['name'];
+                $_SESSION["username"] = $user["username"];
+                $_SESSION["name"] = $user["name"];
 
-                header('Location: index.php');
+                header("Location: " . BASE_URL . "/index.php");
                 exit;
             }
 
-            $error = 'Invalid username or password';
+            $error = "Invalid username or password";
         } catch (PDOException $e) {
-            $error = 'Login failed due to a database error';
+            $error = "Login failed due to a database error";
         }
     }
 }
@@ -49,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="main-content auth-container">
         <h1>Log In</h1>
 
-        <?php if ($error !== ''): ?>
+        <?php if ($error !== ""): ?>
             <div class="auth-errors">
                 <p><?= htmlspecialchars($error) ?></p>
             </div>
